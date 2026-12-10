@@ -1,0 +1,38 @@
+@SDL_DYNAPI_WRAPPERS@
+
+#include <stdlib.h>
+
+#include "WPI_SDL_dynapi.h"
+
+static void SDL_InitDynamicAPI(void)
+{
+    /* Upstream's default wrappers come here on a call before binding. */
+    abort();
+}
+
+bool SDLCALL WPI_SDL_BindDynAPI(WPI_SDL_DynAPIEntry entry)
+{
+    static WPI_SDL_DynAPIEntry host;
+    if (!entry) {
+        return false;
+    }
+    if (host) {
+        return entry == host;
+    }
+
+    SDL_DYNAPI_jump_table table;
+    if (entry(SDL_DYNAPI_VERSION, &table, sizeof(table)) != 0) {
+        return false;
+    }
+    jump_table = table;
+    host = entry;
+    return true;
+}
+
+#ifdef __cplusplus
+}
+#endif
+
+#else /* SDL_DYNAMIC_API */
+#error SDL dynapi must be enabled to build the forwarder
+#endif

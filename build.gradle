@@ -91,8 +91,16 @@ ext.platform_classifier = ext.platform.replaceFirst('-', '').replace('_', '-')
 ext.libusb_vs_arch_dir = get_libusb_vs_arch_dir(ext.platform)
 ext.libusb_archive_platform = get_libusb_archive_platform(ext.platform)
 ext.libsdl_gpu_enabled = project.hasProperty("libsdlGpu")
-ext.libsdl_artifact_id = ext.libsdl_gpu_enabled ? "libsdl-gpu" : "libsdl"
-ext.libsdl_variant_dir = ext.libsdl_gpu_enabled ? "SDL-gpu" : "SDL"
+ext.libsdl_forwarder = project.hasProperty("libsdlForwarder")
+if (ext.libsdl_forwarder && ext.libsdl_gpu_enabled) {
+  throw new GradleException("Select one SDL build variant")
+}
+def variantSuffix = ext.libsdl_forwarder ? "-forwarder" : (ext.libsdl_gpu_enabled ? "-gpu" : "")
+ext.libsdl_artifact_id = "libsdl${variantSuffix}"
+ext.libsdl_variant_dir = "SDL${variantSuffix}"
+ext.libsdl_build_types = ext.libsdl_forwarder ?
+    ['DebugStatic', 'ReleaseStatic', 'ReleaseStaticCrt'] :
+    ['DebugStatic', 'DebugShared', 'ReleaseStatic', 'ReleaseShared', 'ReleaseSharedCrt', 'ReleaseStaticCrt']
 
 // Get the number of processors available to build.
 ext.processors = Runtime.runtime.availableProcessors()
@@ -100,7 +108,11 @@ ext.processors = Runtime.runtime.availableProcessors()
 ext.sdl_dir = file("SDL")
 ext.sdl_build_dir = file("build/$platform_path/$libsdl_variant_dir")
 ext.sdl_install = file("build/$platform_path/install-$libsdl_variant_dir")
-ext.libsdl_packaged_library_includes = [
+ext.libsdl_packaged_library_includes = ext.libsdl_forwarder ? [
+  "**/libSDL3-forwarder.a",
+  "**/SDL3-forwarder.lib",
+  "**/SDL3-forwarder.pdb",
+] : [
   "**/libSDL3.dylib",
   "**/libSDL3.so",
   "**/SDL3.dll",

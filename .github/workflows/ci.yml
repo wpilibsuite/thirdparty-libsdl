@@ -12,6 +12,8 @@ jobs:
             build-options: ""
           - artifact-name: Linux-GPU
             build-options: "-PlibsdlGpu"
+          - artifact-name: Linux-Forwarder
+            build-options: "-PlibsdlForwarder"
     name: "Build - ${{ matrix.artifact-name }}"
     runs-on: ubuntu-latest
     container: wpilib/ubuntu-base:24.04
@@ -65,6 +67,8 @@ jobs:
             build-options: ""
           - artifact-name: LinuxArm64-GPU
             build-options: "-PlibsdlGpu"
+          - artifact-name: LinuxArm64-Forwarder
+            build-options: "-PlibsdlForwarder"
     name: "Build - ${{ matrix.artifact-name }}"
     runs-on: ubuntu-24.04-arm
     steps:
@@ -154,6 +158,10 @@ jobs:
             architecture: x64
             vc: vcvars64.bat
             build-options: "-PlibsdlGpu"
+          - artifact-name: Win64-Forwarder
+            architecture: x64
+            vc: vcvars64.bat
+            build-options: "-PlibsdlForwarder"
           - artifact-name: WinArm64
             architecture: x64
             vc: vcvarsamd64_arm64.bat
@@ -162,6 +170,10 @@ jobs:
             architecture: x64
             vc: vcvarsamd64_arm64.bat
             build-options: "-Pforcecrossbuild=windows-arm64 -PlibsdlGpu"
+          - artifact-name: WinArm64-Forwarder
+            architecture: x64
+            vc: vcvarsamd64_arm64.bat
+            build-options: "-Pforcecrossbuild=windows-arm64 -PlibsdlForwarder"
     name: "Build - ${{ matrix.artifact-name }}"
     runs-on: windows-2022
     steps:
@@ -214,6 +226,8 @@ jobs:
             build-options: ""
           - artifact-name: macOS-GPU
             build-options: "-PlibsdlGpu"
+          - artifact-name: macOS-Forwarder
+            build-options: "-PlibsdlForwarder"
     name: "Build - ${{ matrix.artifact-name }}"
     runs-on: macos-15
     steps:

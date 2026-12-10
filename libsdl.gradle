@@ -24,20 +24,17 @@ task prepareLibSdlDirectories {
     mustRunAfter clean
     def build_dir = project.sdl_build_dir
     doLast {
-        mkdir file("$build_dir/releasestatic")
-        mkdir file("$build_dir/releaseshared")
-        mkdir file("$build_dir/releasesharedcrt")
-        mkdir file("$build_dir/releasestaticcrt")
-        mkdir file("$build_dir/debugstatic")
-        mkdir file("$build_dir/debugshared")
+        project.libsdl_build_types.each { type ->
+            mkdir file("$build_dir/${type.toLowerCase()}")
+        }
     }
 }
 
-def types = ['DebugStatic', 'DebugShared', 'ReleaseStatic', 'ReleaseShared', 'ReleaseSharedCrt', 'ReleaseStaticCrt']
+def types = project.libsdl_build_types
 types.each { type ->
     project.tasks.create("configureLibSdl${type}", Exec) {
         dependsOn prepareLibSdlDirectories
-        if (project.platform.startsWith("windows-") || project.platform == "osx-universal") {
+        if (!project.libsdl_forwarder && project.libusb_archive_platform) {
             dependsOn extractLibusb
         }
 
@@ -45,7 +42,7 @@ types.each { type ->
         workingDir buildDir
 
         executable 'cmake'
-        args "$sdl_dir", "-G", "Ninja"
+        args(project.libsdl_forwarder ? file("forwarder") : sdl_dir, "-G", "Ninja")
 
         if (project.platform == "osx-universal") {
             args "-DCMAKE_OSX_ARCHITECTURES=x86_64;arm64", "-DCMAKE_OSX_DEPLOYMENT_TARGET=\"13.3\""
@@ -68,6 +65,23 @@ types.each { type ->
             args "-DCMAKE_BUILD_TYPE=RelWithDebInfo"
         }
 
+        if (type.toLowerCase().contains("crt")) {
+            args "-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded${crtType}"
+        } else {
+            args "-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded${crtType}DLL"
+        }
+
+        args "-DCMAKE_ARCHIVE_OUTPUT_DIRECTORY=${buildDir}/lib"
+        args "-DCMAKE_LIBRARY_OUTPUT_DIRECTORY=${buildDir}/lib"
+        args "-DCMAKE_RUNTIME_OUTPUT_DIRECTORY=${buildDir}/lib"
+
+        if (project.libsdl_forwarder) {
+            args "-DCMAKE_COMPILE_PDB_OUTPUT_DIRECTORY=${buildDir}/lib"
+            return
+        }
+
+        args "-DCMAKE_PLATFORM_NO_VERSIONED_SONAME=ON"
+
         if (type.toLowerCase().contains("shared")) {
             args "-DSDL_SHARED=ON"
             args "-DSDL_STATIC=OFF"
@@ -80,18 +94,6 @@ types.each { type ->
             args "-DSDL_STATIC=ON"
             args "-DCMAKE_POSITION_INDEPENDENT_CODE=ON"
         }
-
-        if (type.toLowerCase().contains("crt")) {
-            args "-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded${crtType}"
-        } else {
-            args "-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded${crtType}DLL"
-        }
-
-        args "-DCMAKE_ARCHIVE_OUTPUT_DIRECTORY=${buildDir}/lib"
-        args "-DCMAKE_LIBRARY_OUTPUT_DIRECTORY=${buildDir}/lib"
-        args "-DCMAKE_RUNTIME_OUTPUT_DIRECTORY=${buildDir}/lib"
-
-        args "-DCMAKE_PLATFORM_NO_VERSIONED_SONAME=ON"
 
         // SDL specific options
         args "-DSDL_TESTS=OFF", "-DSDL_TEST_LIBRARY=OFF"
