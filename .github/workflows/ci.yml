@@ -8,44 +8,24 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Use the Driver Station images for the base libraries.
           - artifact-name: Linux
-            os: ubuntu-24.04
-            container: wpilib/driverstation-base:x64
-            gpu: false
-          - artifact-name: LinuxArm64
-            os: ubuntu-24.04-arm
-            container: wpilib/driverstation-base:arm64
-            gpu: false
-          # Match allwpilib's native Linux CMake builds for the GPU libraries.
+            container: wpilib/debian-base:trixie
+            build-options: ""
           - artifact-name: Linux-GPU
-            os: ubuntu-24.04
             container: wpilib/systemcore-cross-debian:trixie
-            gpu: true
-          - artifact-name: LinuxArm64-GPU
-            os: ubuntu-24.04-arm
-            container: wpilib/debian-base:arm64-trixie
-            gpu: true
+            build-options: "-PlibsdlGpu"
     name: "Build - ${{ matrix.artifact-name }}"
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
     container: ${{ matrix.container }}
     steps:
       - uses: actions/checkout@v4
         with:
           submodules: true
 
-      - name: Set up Java for the Driver Station images
-        if: ${{ !matrix.gpu }}
-        uses: actions/setup-java@v5
-        with:
-          java-version: 21
-          distribution: temurin
-
-      - name: Install build, input, and audio dependencies
+      - name: Setup Dependencies
         run: >
           sudo apt-get update && sudo apt-get install -y
           ninja-build
-          pkg-config
           libusb-1.0-0-dev
           libudev-dev
           libpulse-dev
@@ -53,11 +33,6 @@ jobs:
           libjack-dev
           libpipewire-0.3-dev
           libasound2-dev
-
-      - name: Install graphics dependencies
-        if: matrix.gpu
-        run: >
-          sudo apt-get install -y
           libvulkan-dev
           libx11-dev
           libxext-dev
@@ -72,17 +47,103 @@ jobs:
           libxkbcommon-dev
           libdecor-0-dev
           wayland-protocols
-          libegl-dev
-          libgl-dev
-          libgles-dev
+          libegl1-mesa-dev
+          libgl1-mesa-dev
 
       - name: Build
-        run: ./gradlew build ${{ matrix.gpu && '-PlibsdlGpu' || '' }}
+        run: ./gradlew build ${{ matrix.build-options }}
 
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact-name }}
           path: build/allOutputs
+
+  build-linux-arm64:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - artifact-name: LinuxArm64
+            build-options: ""
+          - artifact-name: LinuxArm64-GPU
+            build-options: "-PlibsdlGpu"
+    name: "Build - ${{ matrix.artifact-name }}"
+    runs-on: ubuntu-24.04-arm
+    container: wpilib/debian-base:arm64-trixie
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - name: Setup Dependencies
+        run: >
+          sudo apt-get update && sudo apt-get install -y
+          ninja-build
+          libusb-1.0-0-dev
+          libudev-dev
+          libpulse-dev
+          libsndio-dev
+          libjack-dev
+          libpipewire-0.3-dev
+          libasound2-dev
+          libvulkan-dev
+          libx11-dev
+          libxext-dev
+          libxrandr-dev
+          libxcursor-dev
+          libxi-dev
+          libxfixes-dev
+          libxrender-dev
+          libxss-dev
+          libxtst-dev
+          libwayland-dev
+          libxkbcommon-dev
+          libdecor-0-dev
+          wayland-protocols
+          libegl1-mesa-dev
+          libgl1-mesa-dev
+
+      - name: Build
+        run: ./gradlew build ${{ matrix.build-options }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact-name }}
+          path: build/allOutputs
+
+  # build-linux-arm64:
+  #   name: "Build - Linux Arm64"
+  #   runs-on: ubuntu-latest
+  #   container: wpilib/aarch64-cross-ubuntu:bullseye-2027-24.04
+  #   steps:
+  #     - uses: actions/checkout@v4
+  #       with:
+  #         submodules: true
+
+  #     - name: Build
+  #       run: ./gradlew build -Pforcecrossbuild=linux-arm64
+
+  #     - uses: actions/upload-artifact@v4
+  #       with:
+  #         name: Linux Arm64
+  #         path: build/allOutputs
+
+  # build-linux-systemcore:
+  #   name: "Build - Linux Systemcore"
+  #   runs-on: ubuntu-latest
+  #   container: wpilib/systemcore-cross-ubuntu:2027-24.04
+  #   steps:
+  #     - uses: actions/checkout@v4
+  #       with:
+  #         submodules: true
+
+  #     - name: Build
+  #       run: ./gradlew build -Pforcecrossbuild=linux-systemcore
+
+  #     - uses: actions/upload-artifact@v4
+  #       with:
+  #         name: Linux Systemcore
+  #         path: build/allOutputs
 
   build-windows:
     strategy:
@@ -194,7 +255,7 @@ jobs:
 
   nuget:
     name: NuGet Package
-    needs: [ build-linux, build-windows, build-macos ]
+    needs: [ build-linux, build-linux-arm64, build-windows, build-macos ]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -228,7 +289,7 @@ jobs:
 
   combine:
     name: Combine
-    needs: [ build-linux, build-windows, build-macos ]
+    needs: [ build-linux, build-linux-arm64, build-windows, build-macos ]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
