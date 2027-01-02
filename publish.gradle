@@ -11,6 +11,7 @@ def zip_base_name = "_GROUP_org_wpilib_thirdparty_ID_${base_artifact_id}_CLS"
 // Generate version number.
 def version_file = file("$outputs_dir/version.txt")
 task outputVersions() {
+  inputs.property("pub_version", project.pub_version)
   outputs.files(version_file)
 
   doFirst {

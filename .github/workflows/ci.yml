@@ -9,12 +9,14 @@ jobs:
       matrix:
         include:
           - artifact-name: Linux
+            container: wpilib/debian-base:trixie
             build-options: ""
           - artifact-name: Linux-GPU
+            container: wpilib/systemcore-cross-debian:trixie
             build-options: "-PlibsdlGpu"
     name: "Build - ${{ matrix.artifact-name }}"
     runs-on: ubuntu-latest
-    container: wpilib/ubuntu-base:24.04
+    container: ${{ matrix.container }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -67,6 +69,7 @@ jobs:
             build-options: "-PlibsdlGpu"
     name: "Build - ${{ matrix.artifact-name }}"
     runs-on: ubuntu-24.04-arm
+    container: wpilib/debian-base:arm64-trixie
     steps:
       - uses: actions/checkout@v4
         with:

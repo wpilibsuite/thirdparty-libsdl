@@ -50,6 +50,7 @@ types.each { type ->
         if (project.platform == "osx-universal") {
             args "-DCMAKE_OSX_ARCHITECTURES=x86_64;arm64", "-DCMAKE_OSX_DEPLOYMENT_TARGET=\"13.3\""
             args "-DCMAKE_BUILD_WITH_INSTALL_RPATH=ON", "-DCMAKE_INSTALL_RPATH=@loader_path"
+            args "-DCMAKE_PROJECT_SDL3_INCLUDE=$rootDir/cmake/disable-cocoa-notifications.cmake"
             environment "ARCHFLAGS", "-arch arm64 -arch x86_64"
         } else if (project.platform == "linux-arm64") {
             if (project.hasProperty('forcecrossbuild')) {
@@ -111,6 +112,7 @@ types.each { type ->
         }
         // Disable everything else
         args "-DSDL_CAMERA_DEFAULT=OFF", "-DSDL_POWER_DEFAULT=OFF", "-DSDL_SENSOR_DEFAULT=OFF", "-DSDL_DIALOG_DEFAULT=OFF", "-DSDL_TRAY_DEFAULT=OFF"
+        args "-DSDL_NOTIFICATION=OFF"
 
         def libusbShared = project.libsdl_gpu_enabled ? "ON" : "OFF"
 
@@ -141,6 +143,10 @@ types.each { type ->
 
         def buildDir = "$project.sdl_build_dir/${type.toLowerCase()}"
         workingDir buildDir
+
+        // Let Ninja handle incremental builds and have Gradle rescan the libraries before packaging.
+        outputs.dir "$buildDir/lib"
+        outputs.upToDateWhen { false }
 
         executable 'cmake'
         args "--build", ".", "--parallel", "${project.processors}"

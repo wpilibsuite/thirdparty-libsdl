@@ -37,7 +37,8 @@ if (System.getenv()['RUN_AZURE_ARTIFACTORY_RELEASE'] != null) {
 
 def products = file('products')
 
-def pubVersion = file('products/version.txt').text.trim().replaceAll('-','.')
+// Convert numeric build revisions (3.4.22-1 -> 3.4.22.1) but keep prerelease labels like -beta.1.
+def pubVersion = file('products/version.txt').text.trim().replaceFirst(/^(\d+\.\d+\.\d+)-(\d+)$/, '$1.$2')
 
 def baseArtifactMarker = '_ID_libsdl_CLS'
 def foundArtifacts = []
